@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Competitive Radar — Analyse</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0f172a;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;padding:20px}
+.spinner{border:3px solid #334155;border-top-color:#38bdf8;border-radius:50%;width:32px;height:32px;animation:spin .8s linear infinite;margin:0 auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-state{text-align:center;padding:60px 0;color:#64748b}
+.loading-state p{margin-top:12px;font-size:14px}
+.card{background:#1e293b;border-radius:8px;padding:16px;margin-bottom:12px;border:1px solid #334155}
+.card h2{color:#38bdf8;font-size:18px;margin-bottom:8px}
+.card .label{color:#94a3b8;font-size:12px;margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px}
+.card ul{padding-left:16px}
+.card li{margin-bottom:4px;font-size:14px;color:#e2e8f0}
+.card p{font-size:14px;line-height:1.5;color:#e2e8f0}
+.sources{font-size:12px;color:#64748b;margin-top:8px}
+.sources a{color:#38bdf8}
+.error-state{background:#7f1d1d;color:#fca5a5;padding:20px;border-radius:8px;text-align:center}
+.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+.header h1{margin-bottom:0}
+.header-links{font-size:13px}
+.header-links a{color:#64748b;text-decoration:none;margin-left:12px}
+.header-links a:hover{color:#38bdf8}
+.steps{background:#1e293b;border-radius:8px;padding:16px;margin-bottom:12px;border:1px solid #334155}
+.steps summary{cursor:pointer;color:#94a3b8;font-size:13px}
+.steps .step{font-size:12px;color:#64748b;padding:4px 0;border-bottom:1px solid #1e3a5f}
+.steps .step:last-child{border-bottom:none}
+.url-display{background:#1e293b;border-radius:6px;padding:8px 12px;margin-bottom:12px;font-size:12px;color:#64748b;word-break:break-all}
+</style>
+</head>
+<body>
+<div class="header">
+<h1>Competitive Radar</h1>
+<div class="header-links">
+<a href="/">Historique</a>
+<a href="/docs" target="_blank">API</a>
+</div>
+</div>
+<div id="url-display" class="url-display"></div>
+<div id="content"><div class="loading-state"><div class="spinner"></div><p>Analyse en cours...</p></div></div>
+<script>
+var params = new URLSearchParams(window.location.search)
+var targetUrl = params.get("url") || ""
+var notes = params.get("notes") || ""
+document.getElementById("url-display").textContent = targetUrl
+
+async function run(){
+  try{
+    var resp=await fetch("/api/radar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:targetUrl,notes:notes})})
+    if(!resp.ok){throw new Error(await resp.text())}
+    var data=await resp.json()
+    var r=data.report
+    var html="<div class=\"card\"><h2>"+r.company_name+"</h2><p>"+r.summary+"</p></div>"
+    if(r.strengths&&r.strengths.length){html+="<div class=\"card\"><div class=\"label\">Forces</div><ul>"+r.strengths.map(function(s){return "<li>"+s+"</li>"}).join("")+"</ul></div>"}
+    if(r.weaknesses&&r.weaknesses.length){html+="<div class=\"card\"><div class=\"label\">Faiblesses</div><ul>"+r.weaknesses.map(function(w){return "<li>"+w+"</li>"}).join("")+"</ul></div>"}
+    if(r.market_position){html+="<div class=\"card\"><div class=\"label\">Positionnement</div><p>"+r.market_position+"</p></div>"}
+    if(r.recent_moves&&r.recent_moves.length){html+="<div class=\"card\"><div class=\"label\">Mouvements recents</div><ul>"+r.recent_moves.map(function(m){return "<li>"+m+"</li>"}).join("")+"</ul></div>"}
+    if(r.recommendations&&r.recommendations.length){html+="<div class=\"card\"><div class=\"label\">Recommandations</div><ul>"+r.recommendations.map(function(rec){return "<li>"+rec+"</li>"}).join("")+"</ul></div>"}
+    if(r.source_urls&&r.source_urls.length){html+="<div class=\"card\"><div class=\"label\">Sources</div><div class=\"sources\">"+r.source_urls.map(function(u){return "<a href=\""+u+"\" target=\"_blank\">"+u+"</a>"}).join("<br>")+"</div></div>"}
+    if(data.steps&&data.steps.length){html+="<details class=\"steps\"><summary>Voir les etapes ("+data.steps.length+")</summary>"+data.steps.map(function(s){return "<div class=\"step\">["+s.step+"] "+s.action+": "+JSON.stringify(s.input).slice(0,80)+"</div>"}).join("")+"</details>"}
+    document.getElementById("content").innerHTML=html
+  }catch(e){
+    document.getElementById("content").innerHTML="<div class=\"error-state\">Erreur: "+e.message+"</div>"
+  }
+}
+run()
+</script>
+</body>
+</html>

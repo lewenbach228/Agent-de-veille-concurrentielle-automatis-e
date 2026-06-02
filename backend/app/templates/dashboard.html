@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>Competitive Radar — Historique</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0f172a;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;padding:20px}
+h1{font-size:24px;color:#38bdf8;margin-bottom:20px}
+p{color:#94a3b8;margin-bottom:20px}
+.card{background:#1e293b;border-radius:8px;padding:16px;margin-bottom:12px;border:1px solid #334155}
+.card:hover{background:#1e3a5f}
+.card h3{color:#38bdf8;font-size:16px;margin-bottom:4px}
+.card .url{color:#64748b;font-size:12px;word-break:break-all;margin-bottom:6px}
+.card .date{color:#64748b;font-size:11px}
+.card .preview{color:#94a3b8;font-size:13px;margin-top:6px}
+.empty{text-align:center;padding:40px;color:#64748b}
+.error{background:#7f1d1d;color:#fca5a5;padding:10px;border-radius:6px;margin-bottom:12px}
+a{color:#38bdf8;text-decoration:none}
+a:hover{text-decoration:underline}
+.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.header h1{margin-bottom:0}
+.api-link{font-size:13px}
+</style>
+</head>
+<body>
+<div class="header">
+<h1>Competitive Radar</h1>
+<a class="api-link" href="/docs" target="_blank">API Docs</a>
+</div>
+<p>Historique des analyses concurrentielles</p>
+<div id="root"><div class="empty">Chargement...</div></div>
+<script>
+fetch("/api/history")
+.then(function(r){return r.json()})
+.then(function(data){
+  var root=document.getElementById("root")
+  if(!data.length){
+    root.innerHTML="<div class=\"empty\">Aucune analyse pour le moment. Cliquez sur l'icone + dans la barre Chrome.</div>"
+    return
+  }
+  var html=""
+  data.forEach(function(item){
+    var d=new Date(item.created_at).toLocaleString("fr-FR")
+    html+="<div class=\"card\"><h3>"+item.company_name+"</h3>"
+    html+="<div class=\"url\">"+item.url+"</div>"
+    html+="<div class=\"date\">"+d+"</div>"
+    if(item.summary){html+="<div class=\"preview\">"+item.summary.slice(0,200)+"...</div>"}
+    html+="</div>"
+  })
+  root.innerHTML=html
+})
+.catch(function(e){
+  document.getElementById("root").innerHTML="<div class=\"error\">Erreur de chargement: "+e.message+"</div>"
+})
+</script>
+</body>
+</html>
